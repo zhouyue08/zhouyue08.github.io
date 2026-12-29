@@ -69,37 +69,48 @@ function render(){
 
 const parts = {};
 let partTimer = null;
+function paint(ts, all, total){
+  delete parts[ts];
+  data = {ts, total, m: all};
+  lastTs = ts; lastMsg = Date.now();
+  $("dot").className="dot on"; $("state").textContent="已连接";
+  render();
+}
 function apply(p){
   if(!p || !p.ts) return false;
   if(p.src !== "ou") return false;
   const ts = p.ts;
-  if(data && ts <= data.ts) return false;
+  if(data && (ts < data.ts || (ts === data.ts && (data.m||[]).length >= 100))) return false;
   if(p.pc > 1){
     parts[ts] = parts[ts] || {};
     parts[ts][p.pg] = p;
-    const n = Object.keys(parts[ts]).length;
-    if(n < p.pc){
+    const box = parts[ts];
+    const have = Object.keys(box).map(Number).sort((x,y)=>x-y);
+    if(have.length >= p.pc){
+      const all = []; let total = 0;
+      for(let i=0;i<p.pc;i++){ const c = box[i]; if(!c) return false; all.push(...(c.m||[])); total = c.total||total; }
+      if(partTimer){ clearTimeout(partTimer); partTimer = null; }
+      paint(ts, all, total);
+      return true;
+    }
+    if(!data || data.ts !== ts){
       if(partTimer) clearTimeout(partTimer);
       partTimer = setTimeout(()=>{
-        const box = parts[ts] || {}; const ks = Object.keys(box).map(Number).sort((x,y)=>x-y);
+        const b2 = parts[ts]; if(!b2) return;
+        const ks = Object.keys(b2).map(Number).sort((x,y)=>x-y);
         if(!ks.length) return;
         const all = []; let total = 0;
-        ks.forEach(i=>{ all.push(...(box[i].m||[])); total = box[i].total||total; });
-        data = {ts, total, m: all}; lastMsg = Date.now();
+        ks.forEach(i=>{ all.push(...(b2[i].m||[])); total = b2[i].total||total; });
+        parts[ts] = b2;
+        data = {ts, total, m: all};
+        lastMsg = Date.now();
         $("dot").className="dot on"; $("state").textContent="已连接"; render();
-      }, 4000);
-      return false;
+      }, 6000);
     }
-    const box = parts[ts]; const all = []; let total = 0;
-    for(let i=0;i<p.pc;i++){ const c = box[i]; if(!c) return false; all.push(...(c.m||[])); total = c.total||total; }
-    delete parts[ts];
-    data = {ts, total, m: all};
-  }else{
-    data = {ts, total: p.total, m: p.m||[]};
+    return false;
   }
-  lastTs = ts; lastMsg = Date.now();
-  $("dot").className="dot on"; $("state").textContent="已连接";
-  render(); return true;
+  paint(ts, p.m||[], p.total);
+  return true;
 }
 
 let es=null, retry=0;
@@ -114,7 +125,7 @@ function scheduleReconnect(){ if(es){try{es.close();}catch(e){} es=null;} retry=
 
 $("q").addEventListener("input", render);
 setInterval(fmtClock,1000); fmtClock();
-setInterval(()=>{ if(lastMsg && Date.now()-lastMsg>420000){ $("dot").className="dot"; $("state").textContent="暂无新数据"; } if(!es||es.readyState===2) connect(); },15000);
+setInterval(()=>{ if(lastMsg && Date.now()-lastMsg>300000){ $("dot").className="dot"; $("state").textContent="暂无新数据"; } if(!es||es.readyState===2) connect(); },15000);
 connect();
 </script>
 </body>
