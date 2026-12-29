@@ -4,170 +4,102 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0b0e14">
-<title>实时赔率</title>
+<title>独赢赔率</title>
 <style>
-:root{--bg:#0b0e14;--card:#141922;--bd:#1e2532;--fg:#e6e9ef;--dim:#8b93a7;--up:#f2555a;--dn:#22c55e;--acc:#f5b64a}
+:root{--bg:#0b0e14;--card:#141922;--bd:#1e2532;--fg:#e6e9ef;--dim:#8b93a7;--w:#ff6b6b;--d:#f5b64a;--l:#3ecf8e;--acc:#f5b64a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding-bottom:28px}
 header{position:sticky;top:0;z-index:9;background:rgba(11,14,20,.95);backdrop-filter:blur(8px);padding:10px 12px;border-bottom:1px solid var(--bd)}
 h1{font-size:15px;margin:0;display:flex;align-items:center;gap:8px;font-weight:600}
 .dot{width:7px;height:7px;border-radius:50%;background:#f2555a;flex:0 0 auto}
-.dot.on{background:var(--dn);box-shadow:0 0 8px var(--dn)}
+.dot.on{background:var(--l);box-shadow:0 0 8px var(--l)}
 .meta{font-size:11px;color:var(--dim);margin-top:4px;display:flex;gap:10px;flex-wrap:wrap}
 .bar{margin-top:8px}
 input{width:100%;background:var(--card);border:1px solid var(--bd);color:var(--fg);border-radius:9px;padding:7px 10px;font-size:13px;outline:none}
 input:focus{border-color:var(--acc)}
-.card{margin:10px 12px;background:var(--card);border:1px solid var(--bd);border-radius:12px;overflow:hidden}
-.ch{display:flex;align-items:center;gap:6px;padding:9px 11px;border-bottom:1px solid var(--bd);flex-wrap:wrap}
+.card{margin:9px 12px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:9px 11px 10px}
+.r1{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--dim)}
 .tag{font-size:10px;padding:1px 6px;border-radius:5px;background:#232c3d;color:#9fb0d0}
-.num{font-size:10px;padding:1px 6px;border-radius:5px;background:#3b2a12;color:var(--acc)}
-.teams{font-size:14px;font-weight:600;margin-right:auto}
-.tm{font-size:11px;color:var(--dim)}
-table{width:100%;border-collapse:collapse;font-size:12px}
-th{font-weight:500;color:#7c869c;font-size:10px;padding:5px 3px;text-align:center;background:#101620}
-td{padding:6px 3px;text-align:center;border-top:1px solid #191f2b;white-space:nowrap}
-td.bk{text-align:left;color:#c7d0e2;padding-left:10px;font-size:11px}
-.w{font-variant-numeric:tabular-nums;font-weight:600}
-.up{color:var(--up)}.dn{color:var(--dn)}
-.hcp{color:var(--acc);font-size:11px}
-.sp{color:#5b6478;font-size:11px}
-.row2{display:flex;gap:6px;padding:8px 11px 9px;align-items:center}
-.row2 .lbl{font-size:11px;color:var(--dim);width:56px;flex:0 0 auto}
-.row2 .odds{flex:1;display:flex;gap:5px}
-.row2 .odds b{flex:1;background:#1b2130;border-radius:7px;padding:5px 0;text-align:center;font-weight:600;font-variant-numeric:tabular-nums;position:relative}
-.row2 .odds b i{display:block;font-size:10px;font-style:normal;color:var(--dim);font-weight:400}
+.r2{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:5px 0 8px;font-size:14px;font-weight:600}
+.r2 .vs{color:#5b6478;font-weight:400;font-size:12px;margin:0 6px}
+.odds{display:flex;gap:6px}
+.odds div{flex:1;background:#1b2130;border-radius:8px;padding:6px 0 5px;text-align:center;font-variant-numeric:tabular-nums}
+.odds div span{display:block;font-size:10px;color:var(--dim);font-weight:400;margin-bottom:1px}
+.odds div b{font-size:16px;font-weight:700}
+.o1 b{color:var(--w)}.o2 b{color:var(--d)}.o3 b{color:var(--l)}
 .empty{margin:10px 12px;padding:26px;text-align:center;color:#6b7488;font-size:12px;background:var(--card);border:1px dashed var(--bd);border-radius:12px}
 footer{text-align:center;font-size:10px;color:#4b5468;padding:14px 12px 0}
 </style>
 </head>
 <body>
 <header>
-  <h1><span class="dot" id="dot"></span><span id="title">实时赔率</span><span id="cnt" style="font-weight:400;font-size:11px;color:#8b93a7"></span></h1>
+  <h1><span class="dot" id="dot"></span><span id="title">独赢 · 胜平负</span><span id="cnt" style="font-weight:400;font-size:11px;color:#8b93a7"></span></h1>
   <div class="meta"><span id="state">连接中…</span><span id="upd"></span><span id="clock"></span></div>
-  <div class="bar"><input id="q" placeholder="搜索球队 / 联赛 / 场次号"></div>
+  <div class="bar"><input id="q" placeholder="搜索球队 / 联赛"></div>
 </header>
 <div id="wrap"><div class="empty">等待数据…</div></div>
-<footer id="foot">数据源：odds.500.com · 仅供个人参考</footer>
+<footer id="foot">数据源：odds.500.com 平均欧赔 · 仅供个人参考</footer>
 <script>
 const BASE = "https://ntfy.mzte.de";
 const TOPIC = "odds_k7x2m9q4bj";
-let mode = "500", data500 = null, jc = [], lastTs = 0, prev = {}, lastMsg = 0;
+let data = null, lastTs = 0, lastMsg = 0;
 const $ = id => document.getElementById(id);
-const fx = n => n==null ? "—" : Number(n).toFixed(3);
-function cmp(a,b){ if(a==null||b==null) return 0; const d=a-b; return d>0.004?1:d<-0.004?-1:0; }
+const fx = n => n==null ? "—" : Number(n).toFixed(2);
 function fmtClock(){ $("clock").textContent = new Date().toLocaleTimeString("zh-CN",{hour12:false}); }
 
-const HCP=[[0,"平手"],[0.25,"平手/半球"],[0.5,"半球"],[0.75,"半球/一球"],[1,"一球"],[1.25,"一球/球半"],[1.5,"球半"],[1.75,"球半/两球"],[2,"两球"],[2.25,"两球/两球半"],[2.5,"两球半"],[2.75,"两球半/三球"],[3,"三球"],[3.25,"三球/三球半"],[3.5,"三球半"],[4,"四球"],[4.5,"四球半"],[5,"五球"]];
-function hcpT(v){ if(v==null||v==="") return "—"; const n=Number(v); if(isNaN(n)) return String(v);
-  const a=Math.abs(n); let best=HCP[0];
-  for(let i=0;i<HCP.length;i++){ if(Math.abs(HCP[i][0]-a)<Math.abs(best[0]-a)) best=HCP[i]; }
-  return (n<0?"受":"")+best[1]; }
-
-function render500(){
-  const p = data500; if(!p) return;
+function render(){
+  const p = data; if(!p) return;
   const q = ($("q").value||"").trim().toLowerCase();
-  const ms = (p.m||[]).filter(m=>!q || (m[2]+m[3]+(m[1]||"")+(m[0]||"")).toLowerCase().includes(q));
-  $("title").textContent = "亚盘 · 500";
-  $("cnt").textContent = p.total?`（在售 ${p.total} 场 · 已加载 ${(p.m||[]).length}）`:"";
-  $("foot").textContent = "数据源：odds.500.com · 仅供个人参考";
+  const list = (p.m||[]).filter(m=>!q || (m[1]+m[2]+(m[0]||"")+(m[3]||"")).toLowerCase().includes(q));
+  $("cnt").textContent = p.total?`（${p.total} 场）`:"";
   $("upd").textContent = "更新 " + new Date(p.ts*1000).toLocaleTimeString("zh-CN",{hour12:false});
-  if(!ms.length){ $("wrap").innerHTML = `<div class="empty">${(p.m||[]).length?"没有匹配的场次":"暂无数据，等下一轮推送…"}</div>`; return; }
-  $("wrap").innerHTML = ms.map(m=>{
-    const [num,lg,h,a,t,books] = m;
-    const rows = (books||[]).map(b=>{
-      const [bk,lv,lh,la,oh,ov,oa] = b;
-      const c1=cmp(lh,oh), c3=cmp(la,oa);
-      return `<tr><td class="bk">${bk}</td>
-      <td class="w ${c1>0?'up':c1<0?'dn':''}">${fx(lh)}</td>
-      <td class="hcp">${hcpT(lv)}</td>
-      <td class="w ${c3>0?'up':c3<0?'dn':''}">${fx(la)}</td>
-      <td class="sp">${fx(oh)}</td><td class="sp">${hcpT(ov)}</td><td class="sp">${fx(oa)}</td></tr>`;
-    }).join("");
-    return `<div class="card"><div class="ch">${num?`<span class="num">${num}</span>`:""}<span class="tag">${lg||""}</span>
-      <span class="teams">${h} <span style="color:#6b7488">vs</span> ${a}</span><span class="tm">${t||""}</span></div>
-      <table><thead><tr><th style="text-align:left;padding-left:10px">公司</th><th>即时主</th><th>盘口</th><th>即时客</th><th>初主</th><th>初盘</th><th>初客</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-  }).join("");
-}
-
-function renderJC(){
-  const q = ($("q").value||"").trim().toLowerCase();
-  const list = jc.filter(m => !q || (m[1]+m[2]+m[3]+m[0]).toLowerCase().includes(q));
-  $("title").textContent = "竞彩 · 实时"; $("cnt").textContent = jc.length?`（${jc.length} 场在售）`:"";
-  $("foot").textContent = "数据源：中国竞彩网 · 仅供个人参考";
-  if(!list.length){ $("wrap").innerHTML = `<div class="empty">${jc.length?"没有匹配的场次":"等待数据…"}</div>`; return; }
+  if(!list.length){ $("wrap").innerHTML = `<div class="empty">${(p.m||[]).length?"没有匹配的场次":"等待数据…"}</div>`; return; }
   $("wrap").innerHTML = list.map(m=>{
-    const [num,lg,h,a,date,time,hh,hd,ha,line,gh,gd,ga,st]=m;
-    const key=num+lg+h+a;
-    const cell=(v,k,lab)=>{
-      if(v==null) return `<b>—<i>${lab}</i></b>`;
-      let cls=""; const pv=prev[key]&&prev[key][k];
-      if(pv!=null&&Math.abs(pv-v)>0.001) cls = v>pv?"up":"dn";
-      return `<b class="${cls}">${v.toFixed(2)}<i>${lab}</i></b>`;
-    };
-    return `<div class="card"><div class="ch"><span class="num">${num}</span><span class="tag">${lg}</span>
-      <span class="teams">${h} <span style="color:#6b7488">vs</span> ${a}</span><span class="tm">${date} ${time}</span></div>
-      <div class="row2"><span class="lbl">胜平负</span><div class="odds">${cell(hh,"hh","胜")}${cell(hd,"hd","平")}${cell(ha,"ha","负")}</div></div>
-      <div class="row2"><span class="lbl">让球${line?" "+line:""}</span><div class="odds">${cell(gh,"gh","胜")}${cell(gd,"gd","平")}${cell(ga,"ga","负")}</div></div></div>`;
+    const [lg,h,a,t,w,d,l,rr] = m;
+    return `<div class="card">
+      <div class="r1"><span class="tag">${lg||""}</span><span>${t||""}</span><span style="margin-left:auto">返还率 ${rr?rr+"%":"—"}</span></div>
+      <div class="r2"><span>${h}</span><span class="vs">VS</span><span>${a}</span></div>
+      <div class="odds">
+        <div class="o1"><span>主胜</span><b>${fx(w)}</b></div>
+        <div class="o2"><span>和局</span><b>${fx(d)}</b></div>
+        <div class="o3"><span>客胜</span><b>${fx(l)}</b></div>
+      </div></div>`;
   }).join("");
-  const np={}; jc.forEach(m=>{np[m[0]+m[1]+m[2]+m[3]]={hh:m[6],hd:m[7],ha:m[8],gh:m[10],gd:m[11],ga:m[12]};});
-  setTimeout(()=>{prev=np;},12000);
 }
-
-function render(){ mode==="500" ? render500() : renderJC(); }
 
 const parts = {};
 let partTimer = null;
-function flushParts(ts, pc){
-  const box = parts[ts] || {};
-  const got = Object.keys(box).map(Number).sort((x,y)=>x-y);
-  if(!got.length) return false;
-  const all = []; let total = 0;
-  for(const i of got){ const c = box[i]; if(!c) continue; all.push(...(c.m||[])); total = c.total||total; }
-  data500 = {ts, total, m: all, src:"500"};
-  return true;
-}
 function apply(p){
   if(!p || !p.ts) return false;
-  if(p.src === "500"){
-    const ts = p.ts;
-    if(data500 && ts <= data500.ts) return false;
-    if(p.pc && p.pc > 1){
-      parts[ts] = parts[ts] || {};
-      parts[ts][p.pg] = p;
-      const n = Object.keys(parts[ts]).length;
-      if(n < p.pc){
-        if(partTimer) clearTimeout(partTimer);
-        partTimer = setTimeout(()=>{ if(flushParts(ts, p.pc)){ delete parts[ts]; lastTs=ts; lastMsg=Date.now(); $("dot").className="dot on"; $("state").textContent="已连接"; render(); } }, 4000);
-        return false;
-      }
-      const box = parts[ts];
-      const all = []; let total = 0;
-      for(let i=0;i<p.pc;i++){ const c = box[i]; if(!c) return false; all.push(...(c.m||[])); total = c.total||total; }
-      delete parts[ts];
-      data500 = {ts, total, m: all, src:"500"};
-    }else{
-      data500 = {ts, total: p.total, m: p.m||[], src:"500"};
+  if(p.src !== "ou") return false;
+  const ts = p.ts;
+  if(data && ts <= data.ts) return false;
+  if(p.pc > 1){
+    parts[ts] = parts[ts] || {};
+    parts[ts][p.pg] = p;
+    const n = Object.keys(parts[ts]).length;
+    if(n < p.pc){
+      if(partTimer) clearTimeout(partTimer);
+      partTimer = setTimeout(()=>{
+        const box = parts[ts] || {}; const ks = Object.keys(box).map(Number).sort((x,y)=>x-y);
+        if(!ks.length) return;
+        const all = []; let total = 0;
+        ks.forEach(i=>{ all.push(...(box[i].m||[])); total = box[i].total||total; });
+        data = {ts, total, m: all}; lastMsg = Date.now();
+        $("dot").className="dot on"; $("state").textContent="已连接"; render();
+      }, 4000);
+      return false;
     }
-    mode = "500";
+    const box = parts[ts]; const all = []; let total = 0;
+    for(let i=0;i<p.pc;i++){ const c = box[i]; if(!c) return false; all.push(...(c.m||[])); total = c.total||total; }
+    delete parts[ts];
+    data = {ts, total, m: all};
   }else{
-    if(!Array.isArray(p.m)) return false;
-    if(mode==="500" && data500 && p.ts <= data500.ts) return false;
-    mode="jc"; jc=p.m;
+    data = {ts, total: p.total, m: p.m||[]};
   }
-  lastTs = p.ts; lastMsg = Date.now();
+  lastTs = ts; lastMsg = Date.now();
   $("dot").className="dot on"; $("state").textContent="已连接";
   render(); return true;
-}
-
-function bootPoll(){
-  fetch(`${BASE}/${TOPIC}/json?poll=1`,{cache:"no"}).then(r=>r.ok?r.text():"").then(t=>{
-    const lines=(t||"").trim().split("\n").filter(Boolean); if(!lines.length) return;
-    let a=null,b=null;
-    for(const l of lines){ try{ const env=JSON.parse(l); if(env.event==="message"&&env.message){ const q=JSON.parse(env.message); if(q.src==="500") a=q; else if(Array.isArray(q.m)) b=q; } }catch(e){} }
-    if(a&&b){ if(b.ts>a.ts){ mode="jc"; jc=b.m; lastTs=b.ts; } else { mode="500"; data500=a; lastTs=a.ts; } render(); lastMsg=Date.now(); }
-    else if(a){ mode="500"; data500=a; lastTs=a.ts; render(); lastMsg=Date.now(); }
-    else if(b){ mode="jc"; jc=b.m; lastTs=b.ts; render(); lastMsg=Date.now(); }
-  }).catch(()=>{});
 }
 
 let es=null, retry=0;
@@ -182,8 +114,8 @@ function scheduleReconnect(){ if(es){try{es.close();}catch(e){} es=null;} retry=
 
 $("q").addEventListener("input", render);
 setInterval(fmtClock,1000); fmtClock();
-setInterval(()=>{ if(lastMsg && Date.now()-lastMsg>200000){ $("dot").className="dot"; $("state").textContent="暂无新数据"; } if(!es||es.readyState===2) connect(); },15000);
-bootPoll(); connect();
+setInterval(()=>{ if(lastMsg && Date.now()-lastMsg>420000){ $("dot").className="dot"; $("state").textContent="暂无新数据"; } if(!es||es.readyState===2) connect(); },15000);
+connect();
 </script>
 </body>
 </html>
