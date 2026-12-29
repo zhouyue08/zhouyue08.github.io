@@ -60,23 +60,25 @@ function fmtClock(){ $("clock").textContent = new Date().toLocaleTimeString("zh-
 function render500(){
   const p = data500; if(!p) return;
   const q = ($("q").value||"").trim().toLowerCase();
-  const ms = (p.m||[]).filter(m=>!q || (m.h+m.a+(m.lg||"")+(m.n||"")).toLowerCase().includes(q));
+  const ms = (p.m||[]).filter(m=>!q || (m[2]+m[3]+(m[1]||"")+(m[0]||"")).toLowerCase().includes(q));
   $("title").textContent = "亚盘 · 500"; $("cnt").textContent = p.total?`（在售 ${p.total} 场）`:"";
   $("foot").textContent = "数据源：odds.500.com · 仅供个人参考";
   $("upd").textContent = "更新 " + new Date(p.ts*1000).toLocaleTimeString("zh-CN",{hour12:false});
   if(!ms.length){ $("wrap").innerHTML = `<div class="empty">${(p.m||[]).length?"没有匹配的场次":"暂无数据，等下一轮推送…"}</div>`; return; }
   $("wrap").innerHTML = ms.map(m=>{
-    const books = (m.b||[]).map(b=>{
-      const c1=cmp(b.lh,b.oh), c3=cmp(b.la,b.oa);
-      return `<tr><td class="bk">${b.b}</td>
-      <td class="w ${c1>0?'up':c1<0?'dn':''}">${fx(b.lh)}</td>
-      <td class="hcp">${b.lc||"—"}</td>
-      <td class="w ${c3>0?'up':c3<0?'dn':''}">${fx(b.la)}</td>
-      <td class="sp">${fx(b.oh)}</td><td class="sp">${b.oc||"—"}</td><td class="sp">${fx(b.oa)}</td></tr>`;
+    const [num,lg,h,a,t,books] = m;
+    const rows = (books||[]).map(b=>{
+      const [bk,lh,lc,la,oh,oc,oa] = b;
+      const c1=cmp(lh,oh), c3=cmp(la,oa);
+      return `<tr><td class="bk">${bk}</td>
+      <td class="w ${c1>0?'up':c1<0?'dn':''}">${fx(lh)}</td>
+      <td class="hcp">${lc||"—"}</td>
+      <td class="w ${c3>0?'up':c3<0?'dn':''}">${fx(la)}</td>
+      <td class="sp">${fx(oh)}</td><td class="sp">${oc||"—"}</td><td class="sp">${fx(oa)}</td></tr>`;
     }).join("");
-    return `<div class="card"><div class="ch">${m.n?`<span class="num">${m.n}</span>`:""}<span class="tag">${m.lg||""}</span>
-      <span class="teams">${m.h} <span style="color:#6b7488">vs</span> ${m.a}</span><span class="tm">${m.t||""}</span></div>
-      <table><thead><tr><th style="text-align:left;padding-left:10px">公司</th><th>即时主</th><th>盘口</th><th>即时客</th><th>初主</th><th>初盘</th><th>初客</th></tr></thead><tbody>${books}</tbody></table></div>`;
+    return `<div class="card"><div class="ch">${num?`<span class="num">${num}</span>`:""}<span class="tag">${lg||""}</span>
+      <span class="teams">${h} <span style="color:#6b7488">vs</span> ${a}</span><span class="tm">${t||""}</span></div>
+      <table><thead><tr><th style="text-align:left;padding-left:10px">公司</th><th>即时主</th><th>盘口</th><th>即时客</th><th>初主</th><th>初盘</th><th>初客</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }).join("");
 }
 
@@ -106,11 +108,24 @@ function renderJC(){
 
 function render(){ mode==="500" ? render500() : renderJC(); }
 
+const parts = {};
 function apply(p){
   if(!p || !p.ts) return false;
   if(p.src === "500"){
-    if(data500 && p.ts <= data500.ts) return false;
-    mode="500"; data500=p;
+    const ts = p.ts;
+    if(data500 && ts <= data500.ts) return false;
+    if(p.pc && p.pc > 1){
+      parts[ts] = parts[ts] || {};
+      parts[ts][p.pg] = p;
+      if(Object.keys(parts[ts]).length < p.pc) return false;
+      const all = []; let total = 0;
+      for(let i=0;i<p.pc;i++){ const c = parts[ts][i]; if(!c) return false; all.push(...(c.m||[])); total = c.total||total; }
+      delete parts[ts];
+      data500 = {ts, total, m: all, src:"500"};
+    }else{
+      data500 = {ts, total: p.total, m: p.m||[], src:"500"};
+    }
+    mode = "500";
   }else{
     if(!Array.isArray(p.m)) return false;
     if(mode==="500" && data500 && p.ts <= data500.ts) return false;
@@ -122,7 +137,7 @@ function apply(p){
 }
 
 function bootPoll(){
-  fetch(`${BASE}/${TOPIC}/json?poll=1&since=all`,{cache:"no"}).then(r=>r.ok?r.text():"").then(t=>{
+  fetch(`${BASE}/${TOPIC}/json?poll=1`,{cache:"no"}).then(r=>r.ok?r.text():"").then(t=>{
     const lines=(t||"").trim().split("\n").filter(Boolean); if(!lines.length) return;
     let a=null,b=null;
     for(const l of lines){ try{ const env=JSON.parse(l); if(env.event==="message"&&env.message){ const q=JSON.parse(env.message); if(q.src==="500") a=q; else if(Array.isArray(q.m)) b=q; } }catch(e){} }
@@ -135,7 +150,7 @@ function bootPoll(){
 let es=null, retry=0;
 function connect(){
   if(es){ try{es.close();}catch(e){} }
-  try{ es=new EventSource(`${BASE}/${TOPIC}/sse?since=all`); }catch(e){ scheduleReconnect(); return; }
+  try{ es=new EventSource(`${BASE}/${TOPIC}/sse`); }catch(e){ scheduleReconnect(); return; }
   es.onopen=()=>{ retry=0; $("state").textContent="已连接"; };
   es.onmessage=ev=>{ try{ const env=JSON.parse(ev.data||"{}"); if(env.event!=="message"||!env.message) return; apply(JSON.parse(env.message)); }catch(e){} };
   es.onerror=()=>{ $("dot").className="dot"; $("state").textContent="重连中…"; scheduleReconnect(); };
