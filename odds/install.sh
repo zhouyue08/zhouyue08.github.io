@@ -1,17 +1,22 @@
 #!/bin/sh
 # 500 独赢赔率采集 —— 一条命令装好并能自愈
-# 用法： curl -fsSL https://zhouyue08.github.io/odds/install.sh | sh
-# 或指定目录： curl -fsSL https://zhouyue08.github.io/odds/install.sh | sh -s /opt/odds500
+# 用法： curl -fsSL https://raw.githubusercontent.com/zhouyue08/zhouyue08.github.io/main/odds/install.sh | sh
+# 或指定目录： ... | sh -s /opt/odds500
 DIR="${1:-$HOME/odds500}"
-SRC="https://zhouyue08.github.io/odds/feed_ou.py"
 mkdir -p "$DIR" && cd "$DIR" || { echo "目录创建失败"; exit 1; }
 echo "[1/4] 目录 $DIR"
 
-# 1) 取脚本（不落临时文件，失败就不覆盖）
-if curl -fsSL --max-time 30 "$SRC" -o feed_ou.py.new; then
-  mv feed_ou.py.new feed_ou.py
-  echo "[2/4] 脚本已就位 $(wc -c < feed_ou.py) 字节"
-else
+# 1) 取脚本：两个源轮流试
+OK=0
+for SRC in https://raw.githubusercontent.com/zhouyue08/zhouyue08.github.io/main/odds/feed_ou.py https://zhouyue08.github.io/odds/feed_ou.py; do
+  if curl -fsSL --max-time 30 "$SRC?v=1" -o feed_ou.py.new && [ -s feed_ou.py.new ]; then
+    mv feed_ou.py.new feed_ou.py
+    echo "[2/4] 脚本已就位 $(wc -c < feed_ou.py) 字节 (来自 $SRC)"
+    OK=1
+    break
+  fi
+done
+if [ "$OK" = 0 ]; then
   if [ -f feed_ou.py ]; then
     echo "[2/4] 下载失败，沿用本地旧脚本"
   else
