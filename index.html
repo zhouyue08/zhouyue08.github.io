@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>实时赔率</title>
+<meta name="theme-color" content="#0e1116">
+<style>
+:root{--bg:#0e1116;--card:#171b22;--bd:#252b35;--fg:#e8edf5;--dim:#8a94a6;--up:#ff5b5b;--down:#37c46a;--acc:#4c8dff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;padding-bottom:40px}
+header{position:sticky;top:0;z-index:9;background:rgba(14,17,22,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--bd);padding:10px 12px}
+h1{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:#666;flex:0 0 auto}
+.dot.on{background:var(--down);box-shadow:0 0 0 4px rgba(55,196,106,.15)}
+.dot.wait{background:#f5a623}
+.meta{font-size:12px;color:var(--dim);margin-top:4px;display:flex;gap:10px;flex-wrap:wrap}
+.bar{display:flex;gap:8px;margin-top:8px}
+input{flex:1;min-width:0;background:var(--card);border:1px solid var(--bd);color:var(--fg);border-radius:9px;padding:8px 10px;font-size:14px;outline:none}
+input:focus{border-color:var(--acc)}
+.wrap{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 10px 8px}
+.top{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);gap:8px}
+.num{color:var(--acc);font-weight:600}
+.tm{font-variant-numeric:tabular-nums}
+.match{font-size:15px;font-weight:600;margin:3px 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.match .vs{color:var(--dim);font-weight:400;font-size:13px}
+.row{display:flex;align-items:center;gap:6px;font-size:13px}
+.row+.row{margin-top:6px}
+.lbl{color:var(--dim);width:52px;flex:0 0 auto}
+.odds{flex:1;display:flex;text-align:center;font-variant-numeric:tabular-nums}
+.odds b{flex:1;font-weight:600;background:#1e232c;border-radius:7px;padding:4px 0;position:relative}
+.odds b+b{margin-left:5px}
+.odds b i{display:block;font-size:10px;font-style:normal;color:var(--dim);font-weight:400}
+.odds b.hot{color:#ffd166}
+.up{color:var(--up)}.down{color:var(--down)}
+.chg{font-size:10px;position:absolute;top:-2px;right:3px}
+.empty{text-align:center;color:var(--dim);padding:40px 0;font-size:14px}
+.foot{text-align:center;color:#4d5563;font-size:11px;padding:18px 12px}
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="dot" id="dot"></span>实时赔率 <span id="cnt" style="font-weight:400;font-size:12px;color:#8a94a6"></span></h1>
+  <div class="meta"><span id="state">连接中…</span><span id="upd"></span><span id="clock"></span></div>
+  <div class="bar"><input id="q" placeholder="搜索球队 / 联赛 / 场次号"></div>
+</header>
+<div class="wrap" id="wrap">
+  <div class="empty" id="empty">等待数据…<br><span style="font-size:12px">采集端每 25 秒推送一次</span></div>
+</div>
+<div class="foot">数据源：中国竞彩网 · 仅供个人参考</div>
+<script>
+const BASE = "https://ntfy.mzte.de";
+const TOPIC = "odds_k7x2m9q4bj";
+let matches = [], lastTs = 0, prev = {}, lastMsg = 0;
+const $ = id => document.getElementById(id);
+
+function fmtClock(){ const d=new Date(); $("clock").textContent = d.toLocaleTimeString("zh-CN",{hour12:false}); }
+
+function render(){
+  const q = ($("q").value||"").trim().toLowerCase();
+  const wrap = $("wrap");
+  const list = matches.filter(m => !q || (m[1]+m[2]+m[3]+m[0]).toLowerCase().includes(q));
+  $("cnt").textContent = matches.length ? `（${matches.length} 场在售）` : "";
+  if(!list.length){
+    wrap.innerHTML = `<div class="empty">${matches.length ? "没有匹配的场次" : "等待数据…<br><span style=\"font-size:12px\">采集端每 25 秒推送一次</span>"}</div>`;
+    return;
+  }
+  wrap.innerHTML = list.map(m=>{
+    const [num,lg,h,a,date,time,hh,hd,ha,line,gh,gd,ga,st] = m;
+    const key = num+lg+h+a;
+    const cell = (v,k,lab)=>{
+      if(v==null) return `<b>—<i>${lab}</i></b>`;
+      let cls="", chg="";
+      const p = prev[key] && prev[key][k];
+      if(p!=null && Math.abs(p-v)>0.001){ cls = v>p?"up":"down"; chg = `<span class="chg ${cls}">${v>p?"▲":"▼"}</span>`; }
+      const hot = Number(v)<=1.45 ? " hot" : "";
+      return `<b class="${cls}${hot}">${chg}${v.toFixed(2)}<i>${lab}</i></b>`;
+    };
+    return `<div class="card">
+      <div class="top"><span><span class="num">${num}</span> ${lg}</span><span class="tm">${date} ${time}</span></div>
+      <div class="match"><span>${h}</span><span class="vs">VS</span><span>${a}</span></div>
+      <div class="row"><span class="lbl">胜平负</span><div class="odds">${cell(hh,"hh","胜")}${cell(hd,"hd","平")}${cell(ha,"ha","负")}</div></div>
+      <div class="row"><span class="lbl">让球${line?" "+line:""}</span><div class="odds">${cell(gh,"gh","胜")}${cell(gd,"gd","平")}${cell(ga,"ga","负")}</div></div>
+    </div>`;
+  }).join("");
+  const np = {};
+  matches.forEach(m=>{ np[m[0]+m[1]+m[2]+m[3]] = {hh:m[6],hd:m[7],ha:m[8],gh:m[10],gd:m[11],ga:m[12]}; });
+  setTimeout(()=>{ prev = np; }, 12000);
+}
+
+function apply(payload){
+  if(!payload || !Array.isArray(payload.m)) return false;
+  matches = payload.m;
+  lastTs = payload.ts || Math.floor(Date.now()/1000);
+  lastMsg = Date.now();
+  $("upd").textContent = "更新 " + new Date(lastTs*1000).toLocaleTimeString("zh-CN",{hour12:false});
+  $("dot").className = "dot on";
+  $("state").textContent = "已连接";
+  render();
+  return true;
+}
+
+function bootPoll(){
+  fetch(`${BASE}/${TOPIC}/json?poll=1&since=all`, {cache:"no"}).then(r=>r.ok?r.text():"").then(t=>{
+    const lines = (t||"").trim().split("\n").filter(Boolean);
+    if(!lines.length) return;
+    try{ const env = JSON.parse(lines[lines.length-1]); apply(JSON.parse(env.message)); }catch(e){}
+  }).catch(()=>{});
+}
+
+let es = null, retry = 0;
+function connect(){
+  if(es){ try{es.close();}catch(e){} }
+  try{ es = new EventSource(`${BASE}/${TOPIC}/sse?since=all`); }catch(e){ scheduleReconnect(); return; }
+  es.onopen = ()=>{ retry=0; $("dot").className="dot wait"; $("state").textContent="已连接"; };
+  es.onmessage = ev=>{
+    try{
+      const env = JSON.parse(ev.data||"{}");
+      if(env.event !== "message" || !env.message) return;
+      apply(JSON.parse(env.message));
+    }catch(e){}
+  };
+  es.onerror = ()=>{ $("dot").className="dot wait"; $("state").textContent="重连中…"; scheduleReconnect(); };
+}
+function scheduleReconnect(){
+  if(es){ try{es.close();}catch(e){} es=null; }
+  retry = Math.min(retry+1, 6);
+  setTimeout(connect, Math.min(1000*Math.pow(2,retry), 20000));
+}
+
+$("q").addEventListener("input", render);
+setInterval(fmtClock, 1000); fmtClock();
+setInterval(()=>{
+  if(lastMsg && Date.now()-lastMsg > 90000){ $("dot").className="dot wait"; $("state").textContent="暂无新数据"; }
+  if(!es || es.readyState === 2) connect();
+}, 15000);
+
+bootPoll();
+connect();
+</script>
+</body>
+</html>
